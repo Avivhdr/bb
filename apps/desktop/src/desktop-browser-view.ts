@@ -69,6 +69,8 @@ import {
 import { sliceUtf16Head } from "@bb/text-utils";
 
 const HIDDEN_PAGE_LIMIT = 4;
+/** Largest trackpad pinch zoom, matching Electron's documented example. */
+const BROWSER_PINCH_ZOOM_MAX = 3;
 const HIDDEN_PAGE_IDLE_MS = 5 * 60_000;
 const HIDDEN_PAGE_SWEEP_MS = 30_000;
 
@@ -1377,6 +1379,11 @@ export function createDesktopBrowserViewManager(
   function createEntry(args: CreateEntryArgs): BrowserViewEntry {
     ensureHardenedSession();
     const view = args.view ?? createTabView();
+    // Electron turns trackpad pinch-to-zoom off by default. Turn it back on so a
+    // pinch zooms the page the way it does in Chrome. The limits survive navigation.
+    void view.webContents
+      .setVisualZoomLevelLimits(1, BROWSER_PINCH_ZOOM_MAX)
+      .catch(() => undefined);
     const entry: BrowserViewEntry = {
       registry: entries,
       view,

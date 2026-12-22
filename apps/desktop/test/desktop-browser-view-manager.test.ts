@@ -441,6 +441,9 @@ const electronMock = vi.hoisted(() => {
       for (const listener of this.listeners["media-started-playing"])
         listener();
     }
+    public readonly setVisualZoomLevelLimits = vi
+      .fn<(minimumLevel: number, maximumLevel: number) => Promise<void>>()
+      .mockResolvedValue(undefined);
     private backgroundThrottling = true;
     getBackgroundThrottling(): boolean {
       return this.backgroundThrottling;
@@ -2239,6 +2242,24 @@ describe("DesktopBrowserViewManager", () => {
       },
     });
     expect(pause).toHaveBeenCalledOnce();
+  });
+
+  it("turns on trackpad pinch zoom for every new tab", () => {
+    const hostWindow = new FakeHostWindow({
+      webContentsId: 1,
+      contentBounds: { width: 1000, height: 800 },
+    });
+    const manager = createDesktopBrowserViewManager();
+    manager.createTab({
+      hostWindow,
+      tabId: "browser:pinch",
+      threadId: "thread-1",
+      url: "https://example.com/",
+      viewport: { width: 800, height: 600 },
+    });
+    expect(
+      requireFakeView(0).webContents.setVisualZoomLevelLimits,
+    ).toHaveBeenCalledWith(1, 3);
   });
 
   it("keeps newly created hidden tabs silent, including autoplay after loading", () => {
